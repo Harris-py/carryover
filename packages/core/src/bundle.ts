@@ -35,9 +35,10 @@ export function findPlan(msgs: { role: string; text: string }[]): { items: { n: 
   return null;
 }
 
-function handoff(chat: any, msgs: any[], facts: string[], budgetTokens = 3000): string {
+function handoff(chat: any, msgs: any[], facts: string[], step?: number, budgetTokens = 3000): string {
   const goal = (msgs.find((m) => m.role === 'user' && !m.text.startsWith('<'))?.text ?? chat.title).replace(/\s+/g, ' ').slice(0, 600);
   const plan = findPlan(msgs);
+  if (plan && step !== undefined) plan.current = plan.items.some((it) => it.n === step) ? step : plan.current;
   const out: string[] = [`# Continuing a conversation from another AI account`, '',
     `I was working with ${chat.source} (${chat.account}) and hit a limit. Please pick up exactly where we left off, without redoing finished work and without re-explaining the basics.`, '', `## Goal`, goal, ''];
   if (facts.length) out.push('## Known facts / decisions', ...facts.map((f) => `- ${f}`), '');
@@ -62,7 +63,7 @@ function handoff(chat: any, msgs: any[], facts: string[], budgetTokens = 3000): 
   return out.join('\n');
 }
 
-export function makeBundle(db: Database, chatId: number, format: BundleFormat = 'brief', o: { n?: number; messageIds?: number[] } = {}) {
+export function makeBundle(db: Database, chatId: number, format: BundleFormat = 'brief', o: { n?: number; messageIds?: number[]; step?: number } = {}) {
   const got = getChat(db, chatId);
   if (!got) return null;
   const { chat, messages } = got;
@@ -88,7 +89,7 @@ export function makeBundle(db: Database, chatId: number, format: BundleFormat = 
   let body = `${preface}${msgs.map(render).join('\n\n')}`;
   if (format === 'handoff') {
     const facts = chat.project_id ? (db.query('SELECT statement FROM facts WHERE project_id=? AND valid_to IS NULL').all(chat.project_id) as any[]).map((f) => f.statement) : [];
-    body = handoff(chat, msgs, facts);
+    body = handoff(chat, msgs, facts, o.step);
   }
   const fm = ['---', `source: ${chat.source}`, `account: ${chat.account}`, `title: ${JSON.stringify(chat.title)}`,
     `url: ${chat.url ?? ''}`, `updated: ${chat.updated_at ?? ''}`, `format: ${format}`, `messages: ${msgs.length}`,

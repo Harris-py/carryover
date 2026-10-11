@@ -11,3 +11,9 @@ $('eid').textContent = chrome.runtime.id;
     await chrome.storage.local.set(upd); window.close();
   };
 })();
+
+$('ins').onclick = async () => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.url?.startsWith('https://claude.ai/')) { $('st').textContent = 'Open a claude.ai tab first.'; return; }
+  chrome.tabs.sendMessage(tab.id, { type: 'insert-handoff', id: 'latest' }); window.close();
+};

@@ -32,6 +32,20 @@ function badge(state) {
   chrome.action.setBadgeText({ text }); chrome.action.setBadgeBackgroundColor({ color });
 }
 
+async function api(path, init) {
+  const token = await get('token');
+  if (!token) throw new Error('not paired');
+  const r = await fetch(DAEMON + '/api' + path, { ...init, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' } });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `daemon ${r.status}`);
+  return r.json();
+}
+
+chrome.commands.onCommand.addListener(async (cmd) => {
+  if (cmd !== 'copy-handoff') return;
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (tab?.id) chrome.tabs.sendMessage(tab.id, { type: 'copy-handoff' }).catch(() => {});
+});
+
 chrome.runtime.onMessage.addListener((msg, _s, reply) => {
   (async () => {
     if (msg.type === 'ingest') {
@@ -41,6 +55,8 @@ chrome.runtime.onMessage.addListener((msg, _s, reply) => {
       badge(msg.state === 'ok' && (await flush()) > 0 ? 'queued' : msg.state); reply({});
     } else if (msg.type === 'progress') {
       await chrome.storage.local.set({ progress: msg, progressAt: Date.now() }); reply({});
+    } else if (msg.type === 'api') {
+      try { reply({ ok: true, data: await api(msg.path, msg.body ? { method: 'POST', body: JSON.stringify(msg.body) } : undefined) }); } catch (e) { reply({ ok: false, error: String(e.message || e) }); }
     } else reply({});
   })();
   return true;

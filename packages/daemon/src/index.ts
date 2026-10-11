@@ -75,6 +75,9 @@ function serveStatic(path: string, token: string) {
   return new Response(body as BodyInit, { headers: { 'content-type': MIME[rel.split('.').pop()!]!, 'cache-control': 'no-store' } });
 }
 
+const handoffs = new Map<string, { markdown: string; title: string; at: number }>();
+let lastHandoff = '';
+
 const bad = (m: string, status = 400) => Object.assign(new Error(m), { status });
 
 async function route(db: Database, req: Request, url: URL, mirror: boolean) {
@@ -86,7 +89,7 @@ async function route(db: Database, req: Request, url: URL, mirror: boolean) {
   let r = p.match(/^\/api\/chat\/(\d+)$/);
   if (r) { const c = getChat(db, Number(r[1])); if (!c) throw bad('not found', 404); return c; }
   r = p.match(/^\/api\/chat\/(\d+)\/bundle$/);
-  if (r) { const b = makeBundle(db, Number(r[1]), (q.get('format') ?? 'brief') as BundleFormat, { n: Number(q.get('n') ?? 0) || undefined }); if (!b) throw bad('not found', 404); return b; }
+  if (r) { const b = makeBundle(db, Number(r[1]), (q.get('format') ?? 'brief') as BundleFormat, { n: Number(q.get('n') ?? 0) || undefined, step: Number(q.get('step') ?? 0) || undefined }); if (!b) throw bad('not found', 404); return b; }
   r = p.match(/^\/api\/chat\/(\d+)\/(pin|archive|star|trash)$/);
   if (r && m === 'POST') {
     const id = Number(r[1]);
@@ -101,6 +104,22 @@ async function route(db: Database, req: Request, url: URL, mirror: boolean) {
     if (!parsed.success) throw bad(`invalid conversation: ${parsed.error.issues[0]?.path.join('.')} ${parsed.error.issues[0]?.message}`);
     const res = upsertConversation(db, parsed.data); if (mirror) writeMirror(db, res.chatId); return res;
   }
+  if (p === '/api/chat-by-remote') {
+    const row = db.query(`SELECT c.id FROM chats c JOIN sources s ON s.id=c.source_id WHERE s.kind=? AND c.remote_id=?`).get(q.get('kind') ?? '', q.get('remote') ?? '') as any;
+    if (!row) throw bad('not found', 404); return { id: row.id };
+  }
+  if (p === '/api/handoff' && m === 'POST') {
+    const b: any = await req.json();
+    const bundle = makeBundle(db, Number(b.chatId), (b.format ?? 'handoff') as BundleFormat, { step: Number(b.step) || undefined });
+    if (!bundle) throw bad('no such chat', 404);
+    const id = crypto.randomUUID().slice(0, 8);
+    for (const [k, v] of handoffs) if (Date.now() - v.at > 3600_000) handoffs.delete(k);
+    handoffs.set(id, { markdown: bundle.markdown, title: getChat(db, Number(b.chatId))!.chat.title, at: Date.now() }); lastHandoff = id;
+    db.query('INSERT INTO links(a_kind,a_id,b_kind,b_id,relation) VALUES(?,?,?,?,?)').run('chat', Number(b.chatId), 'handoff', 0, 'continued_in');
+    return { id, tokens: bundle.tokens };
+  }
+  r = p.match(/^\/api\/handoff\/([\w-]+)$/);
+  if (r) { const h = handoffs.get(r[1] === 'latest' ? lastHandoff : r[1]!); if (!h) throw bad('no such handoff (they expire after an hour)', 404); return h; }
   if (p === '/api/sweep' && m === 'POST') return sweepAll(db);
   if (p === '/api/pins') return db.query(`SELECT p.id, p.note, p.color, p.chat_id chatId, c.title, pr.name project FROM pins p LEFT JOIN chats c ON c.id=p.chat_id LEFT JOIN projects pr ON pr.id=p.project_id ORDER BY p.sort, p.id DESC`).all();
   if (p === '/api/ideas') return db.query(`SELECT i.id, i.title, i.body, pr.name project FROM ideas i LEFT JOIN projects pr ON pr.id=i.project_id ORDER BY i.id DESC`).all();
