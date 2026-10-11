@@ -25,5 +25,8 @@ test('daemon: token, host check, ingest, search, page', async () => {
   expect(got.markdown).toContain('3. c thing  ← WE ARE HERE');
   expect((await fetch(base + '/api/handoff/latest', { headers: auth })).status).toBe(200);
   expect((await fetch(base + '/api/handoff/nope', { headers: auth })).status).toBe(404);
+  const sn = await fetch(base + '/api/write', { method: 'POST', headers: auth, body: JSON.stringify({ kind: 'snippet', name: 'my course', body: 'I study CS' }) });
+  expect((await sn.json()).name).toBe('my-course');
+  expect((await (await fetch(base + '/api/snippets', { headers: auth })).json())[0].body).toBe('I study CS');
   await d.close();
 });

@@ -52,6 +52,8 @@
     copy().catch(() => toast(`Handoff ready (~${h.data.tokens} tokens).`, { label: 'Copy', run: copy }));
   }
 
+  window.__carryover = { findBox, pasteInto, toast };
+
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg.type === 'insert-handoff') insertHandoff(msg.id);
     if (msg.type === 'copy-handoff') copyCurrent();

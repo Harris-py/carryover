@@ -135,11 +135,13 @@ async function route(db: Database, req: Request, url: URL, mirror: boolean) {
   if (p === '/api/sweep' && m === 'POST') return sweepAll(db);
   if (p === '/api/pins') return db.query(`SELECT p.id, p.note, p.color, p.chat_id chatId, c.title, pr.name project FROM pins p LEFT JOIN chats c ON c.id=p.chat_id LEFT JOIN projects pr ON pr.id=p.project_id ORDER BY p.sort, p.id DESC`).all();
   if (p === '/api/ideas') return db.query(`SELECT i.id, i.title, i.body, pr.name project FROM ideas i LEFT JOIN projects pr ON pr.id=i.project_id ORDER BY i.id DESC`).all();
+  if (p === '/api/snippets') return db.query('SELECT id, name, body FROM snippets ORDER BY sort, name').all();
   if (p === '/api/projects') return db.query(`SELECT p.id, p.name, p.core_note coreNote, (SELECT count(*) FROM chats WHERE project_id=p.id) chats FROM projects p ORDER BY p.name`).all();
   if (p === '/api/write' && m === 'POST') {
     const b: any = await req.json();
     if (b.kind === 'pin') return { id: addPin(db, b) };
     if (b.kind === 'idea') return { id: addIdea(db, b.title, b.body, b.project) };
+    if (b.kind === 'snippet') { const name = String(b.name ?? '').trim().replace(/\s+/g, '-').slice(0, 40); if (!name || !b.body) throw bad('name and body needed'); db.query('INSERT INTO snippets(name,body) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET body=excluded.body').run(name, String(b.body)); return { ok: true, name }; }
     if (b.kind === 'core_note') { db.query('INSERT INTO projects(name,core_note) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET core_note=excluded.core_note').run(b.project, b.note); return { ok: true }; }
     throw bad('unknown kind');
   }

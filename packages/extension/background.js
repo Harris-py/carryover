@@ -41,9 +41,9 @@ async function api(path, init) {
 }
 
 chrome.commands.onCommand.addListener(async (cmd) => {
-  if (cmd !== 'copy-handoff') return;
+  if (cmd !== 'copy-handoff' && cmd !== 'open-search') return;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (tab?.id) chrome.tabs.sendMessage(tab.id, { type: 'copy-handoff' }).catch(() => {});
+  if (tab?.id) chrome.tabs.sendMessage(tab.id, { type: cmd === 'open-search' ? 'open-search' : 'copy-handoff' }).catch(() => {});
 });
 
 chrome.runtime.onMessage.addListener((msg, _s, reply) => {

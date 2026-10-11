@@ -26,7 +26,8 @@
       ],
       "js": [
         "content.js",
-        "inject.js"
+        "inject.js",
+        "helpers.js"
       ],
       "run_at": "document_idle"
     }
@@ -52,6 +53,12 @@
         "default": "Alt+Shift+C"
       },
       "description": "Copy a handoff of the current chat"
+    },
+    "open-search": {
+      "suggested_key": {
+        "default": "Alt+Shift+K"
+      },
+      "description": "Search your saved chats"
     }
   }
 }
