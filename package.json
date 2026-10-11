@@ -1,0 +1,16 @@
+{
+  "name": "carryover",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "test": "bun test",
+    "carryover": "bun packages/cli/src/index.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.1",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "bun-types": "^1.4.3"
+  }
+}
