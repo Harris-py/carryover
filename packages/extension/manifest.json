@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Carryover",
+  "version": "0.1.0",
+  "description": "Saves your AI chats to your own computer. Read-only; talks only to 127.0.0.1.",
+  "permissions": ["storage", "alarms"],
+  "host_permissions": ["https://claude.ai/*", "http://127.0.0.1:7720/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_scripts": [{ "matches": ["https://claude.ai/*"], "js": ["content.js"], "run_at": "document_idle" }],
+  "web_accessible_resources": [{ "resources": ["adapters/*.js"], "matches": ["https://claude.ai/*"] }],
+  "action": { "default_popup": "popup.html" }
+}

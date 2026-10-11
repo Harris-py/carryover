@@ -16,6 +16,12 @@ async function run(args: string[], o: { quiet?: boolean } = {}) {
 
 switch (cmd) {
   case 'daemon': { const { startDaemon } = await import('../../daemon/src/index.ts'); const d = startDaemon(); console.log(`carryoverd on http://127.0.0.1:${d.port}`); break; }
+  case 'pair': {
+    const db = openDb(); if (!rest[0]) { console.error('usage: carryover pair <extension-id>'); process.exit(1); }
+    setSetting(db, 'extension_id', rest[0]);
+    const { ensureToken } = await import('../../daemon/src/index.ts');
+    console.log(`Paired. Paste this token into the extension popup:\n${ensureToken()}`); break;
+  }
   case 'sweep': {
     const db = openDb(); const r = sweepAll(db);
     if (rest.includes('--mirror')) for (const c of db.query('SELECT id FROM chats').all() as any[]) writeMirror(db, c.id);
@@ -65,5 +71,5 @@ switch (cmd) {
     console.log(JSON.stringify({ mcpServers: { carryover: { command: bun, args: [mcpEntry] } } }, null, 2));
     break;
   }
-  default: console.log('carryover: daemon | sweep [--mirror] | watch [secs] | search <q> | recent | send <id> [--format f] [--copy] | doctor | pause|resume <client> | setup [claude-code|codex|gemini]');
+  default: console.log('carryover: daemon | pair <ext-id> | sweep [--mirror] | watch [secs] | search <q> | recent | send <id> [--format f] [--copy] | doctor | pause|resume <client> | setup [claude-code|codex|gemini]');
 }
