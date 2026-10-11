@@ -52,10 +52,11 @@ async function reader(id) {
   const act = (name, label) => h('button', { onclick: async () => { await api(`/chat/${id}/${name}`, {}); route(); } }, label);
   const stepIn = h('input', { type: 'number', min: 1, placeholder: 'step', style: 'width:70px;padding:6px' });
   const step = () => (stepIn.value ? `&step=${Number(stepIn.value)}` : '');
+  const target = h('select', {}, h('option', { value: 'claude' }, 'Claude'), h('option', { value: 'chatgpt' }, 'ChatGPT'));
   const send = h('button', { class: 'pri', onclick: async (e) => {
     const r = await api('/handoff', { chatId: id, step: Number(stepIn.value) || undefined });
-    window.open('https://claude.ai/new?carryover=' + r.id, '_blank', 'noopener');
-    e.target.textContent = `Opened (~${r.tokens} tok). Nothing is sent until you press Send.`; } }, 'Continue on Claude…');
+    window.open((target.value === 'chatgpt' ? 'https://chatgpt.com/' : 'https://claude.ai/new') + '?carryover=' + r.id, '_blank', 'noopener');
+    e.target.textContent = `Opened (~${r.tokens} tok). Nothing is sent until you press Send.`; } }, 'Continue on…');
   const copy = (fmt, label) => h('button', { onclick: async (e) => { const b = await api(`/chat/${id}/bundle?format=${fmt}${step()}`); await navigator.clipboard.writeText(b.markdown); e.target.textContent = `Copied (~${b.tokens} tok)`; } }, label);
   show(
     h('div', { class: 'bar' }, h('a', { href: '#/inbox' }, '← Inbox')),

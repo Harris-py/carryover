@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 $('eid').textContent = chrome.runtime.id;
 (async () => {
   const s = await chrome.storage.local.get(null);
-  const st = s['status:claude'], ob = Object.keys(s.outbox || {}).length;
+  const st = s['status:claude'] || s['status:chatgpt'], ob = Object.keys(s.outbox || {}).length;
   $('st').textContent = !s.token ? 'Not paired yet.' : st ? `${st.state === 'ok' ? 'Saved' : st.state}${st.error ? ': ' + st.error : ''} · ${ob} waiting to send` : 'Open claude.ai to start saving.';
   $('lab').value = Object.values(s.labels || {})[0] || '';
   $('save').onclick = async () => {
@@ -14,6 +14,6 @@ $('eid').textContent = chrome.runtime.id;
 
 $('ins').onclick = async () => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.url?.startsWith('https://claude.ai/')) { $('st').textContent = 'Open a claude.ai tab first.'; return; }
+  if (!/^https:\/\/(claude\.ai|chatgpt\.com|chat\.openai\.com)\//.test(tab?.url || '')) { $('st').textContent = 'Open a claude.ai or ChatGPT tab first.'; return; }
   chrome.tabs.sendMessage(tab.id, { type: 'insert-handoff', id: 'latest' }); window.close();
 };

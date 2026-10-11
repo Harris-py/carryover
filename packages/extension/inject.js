@@ -14,7 +14,7 @@
 
   async function findBox() {
     for (let i = 0; i < 40; i++) {
-      const el = document.querySelector('div.ProseMirror[contenteditable="true"]') || document.querySelector('[contenteditable="true"][role="textbox"]');
+      const el = document.querySelector('#prompt-textarea') || document.querySelector('div.ProseMirror[contenteditable="true"]') || document.querySelector('[contenteditable="true"][role="textbox"]') || document.querySelector('rich-textarea .ql-editor');
       if (el) return el; await sleep(250);
     }
     return null;
@@ -40,9 +40,10 @@
   }
 
   async function copyCurrent() {
-    const m = location.pathname.match(/^\/chat\/([\w-]+)/);
+    const gpt = /chatgpt\.com|chat\.openai\.com/.test(location.hostname);
+    const m = location.pathname.match(gpt ? /^\/c\/([\w-]+)/ : /^\/chat\/([\w-]+)/);
     if (!m) return toast('Open a saved chat first.');
-    const found = await api(`/chat-by-remote?kind=claude&remote=${m[1]}`);
+    const found = await api(`/chat-by-remote?kind=${gpt ? 'chatgpt' : 'claude'}&remote=${m[1]}`);
     if (!found?.ok) return toast('This chat is not saved yet. Wait for the next sweep.');
     const h = await api('/handoff', { chatId: found.data.id });
     if (!h?.ok) return toast('Carryover: ' + h?.error);
