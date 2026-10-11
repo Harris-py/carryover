@@ -1,6 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import { redact } from './redact.ts';
 import { NormalizedConversation } from './types.ts';
+import { refreshSummary } from './describe.ts';
 
 const now = () => new Date().toISOString();
 
@@ -45,6 +46,7 @@ export function upsertConversation(db: Database, input: NormalizedConversation, 
   })();
   const chat = db.query(`SELECT c.id FROM chats c JOIN sources s ON s.id=c.source_id WHERE s.kind=? AND s.account=? AND c.remote_id=?`)
     .get(c.source.kind, c.source.account, c.remoteId) as { id: number };
+  if (added || superseded) refreshSummary(db, chat.id);
   return { chatId: chat.id, added, superseded };
 }
 
@@ -64,7 +66,7 @@ export function search(db: Database, q: string, o: { source?: string; account?: 
   if (o.project) { where.push('p.name=?'); args.push(o.project); }
   if (o.since) { where.push('c.updated_at>=?'); args.push(o.since); }
   args.push(o.limit ?? 10);
-  const sql = `SELECT c.id chatId, m.id messageId, c.title, s.kind source, s.account, m.role, c.url, c.updated_at updatedAt,
+  const sql = `SELECT c.id chatId, m.id messageId, COALESCE(c.display_title, c.title) title, s.kind source, s.account, m.role, c.url, c.updated_at updatedAt,
       m.text snippet
     FROM messages_fts JOIN messages m ON m.id=messages_fts.rowid JOIN chats c ON c.id=m.chat_id JOIN sources s ON s.id=c.source_id
     LEFT JOIN projects p ON p.id=c.project_id WHERE messages_fts MATCH ? AND ${where.join(' AND ')} ORDER BY rank LIMIT ?`;
@@ -88,7 +90,7 @@ export function recent(db: Database, o: { source?: string; project?: string; lim
   if (o.source) { where.push('s.kind=?'); args.push(o.source); }
   if (o.project) { where.push('p.name=?'); args.push(o.project); }
   args.push(o.limit ?? 10);
-  return db.query(`SELECT c.id, c.title, s.kind source, s.account, c.updated_at updatedAt, c.url,
+  return db.query(`SELECT c.id, COALESCE(c.display_title, c.title) title, s.kind source, s.account, c.updated_at updatedAt, c.url,
       (SELECT count(*) FROM messages WHERE chat_id=c.id AND superseded_at IS NULL) messages
     FROM chats c JOIN sources s ON s.id=c.source_id LEFT JOIN projects p ON p.id=c.project_id
     WHERE ${where.join(' AND ')} ORDER BY COALESCE(c.updated_at,c.captured_at) DESC LIMIT ?`).all(...args);

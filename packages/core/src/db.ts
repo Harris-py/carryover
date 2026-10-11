@@ -2,6 +2,7 @@ import { Database } from 'bun:sqlite';
 import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { refreshAllSummaries } from './describe.ts';
 
 export const HOME = process.env.CARRYOVER_HOME ?? join(homedir(), 'Carryover');
 export const DB_PATH = process.env.CARRYOVER_DB ?? join(HOME, 'carryover.db');
@@ -40,6 +41,14 @@ CREATE VIRTUAL TABLE messages_fts USING fts5(text, content='', contentless_delet
 CREATE VIRTUAL TABLE ideas_fts USING fts5(title, body, content='', contentless_delete=1);
 CREATE VIRTUAL TABLE facts_fts USING fts5(statement, content='', contentless_delete=1);
 `,
+  `
+ALTER TABLE chats ADD COLUMN display_title TEXT;
+ALTER TABLE chats ADD COLUMN summary TEXT;
+ALTER TABLE chats ADD COLUMN latest TEXT;
+ALTER TABLE chats ADD COLUMN step_cur INTEGER;
+ALTER TABLE chats ADD COLUMN step_total INTEGER;
+ALTER TABLE chats ADD COLUMN has_code INTEGER DEFAULT 0;
+`,
 ];
 
 export function openDb(path = DB_PATH): Database {
@@ -47,6 +56,10 @@ export function openDb(path = DB_PATH): Database {
   const db = new Database(path);
   db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
   migrate(db, path);
+  if (!db.query("SELECT 1 FROM settings WHERE key='summaries_v1'").get()) {
+    refreshAllSummaries(db);
+    db.query("INSERT INTO settings VALUES('summaries_v1','true')").run();
+  }
   return db;
 }
 

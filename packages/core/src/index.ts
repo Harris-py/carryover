@@ -5,3 +5,4 @@ export * from './bundle.ts';
 export * from './mirror.ts';
 export * from './redact.ts';
 export * from './watchers.ts';
+export * from './describe.ts';

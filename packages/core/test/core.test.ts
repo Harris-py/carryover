@@ -75,3 +75,14 @@ test('handoff keeps the process and the current step', () => {
   expect(h).toContain('build me a tool');
   expect(h).toContain('Continue with step 5');
 });
+
+import { describe as describeChat } from '../src/index.ts';
+test('describe: clean heading and summary without AI', () => {
+  const d = describeChat('', 'codex', [
+    { role: 'user', text: '<environment_context>cwd</environment_context> Fix the login bug in auth.ts. It crashes on empty passwords and I do not know why.' },
+    { role: 'assistant', text: 'The crash comes from a missing null check. Here is the fix:\n```ts\nx\n```' }]);
+  expect(d.title).toBe('Fix the login bug in auth.ts.');
+  expect(d.latest).toBe('The crash comes from a missing null check.');
+  expect(d.hasCode).toBe(true);
+  expect(describeChat('Algebra help', 'claude', [{ role: 'user', text: 'x' }]).title).toBe('Algebra help');
+});

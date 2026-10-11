@@ -3,7 +3,7 @@ import type { Database } from 'bun:sqlite';
 import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { join, resolve } from 'node:path';
-import { HOME, NormalizedConversation, addIdea, addPin, getChat, getSetting, makeBundle, openDb, recent, search, sweepAll, upsertConversation, writeMirror, type BundleFormat } from '@carryover/core';
+import { HOME, NormalizedConversation, findPlan, addIdea, addPin, getChat, getSetting, makeBundle, openDb, recent, search, sweepAll, upsertConversation, writeMirror, type BundleFormat } from '@carryover/core';
 import { mkdirSync } from 'node:fs';
 
 const DASH = resolve(import.meta.dir, '../../../dashboard');
@@ -36,7 +36,7 @@ export function listChats(db: Database, q: URLSearchParams) {
   if (q.get('archived') !== '1') where.push('c.archived=0');
   const order = { updated: 'COALESCE(c.updated_at,c.captured_at) DESC', oldest: 'COALESCE(c.updated_at,c.captured_at) ASC', title: 'c.title COLLATE NOCASE', size: 'messages DESC' }[q.get('sort') ?? 'updated'] ?? 'c.id DESC';
   args.push(Math.min(Number(q.get('limit') ?? 100), 500), Number(q.get('offset') ?? 0));
-  return db.query(`SELECT c.id, c.title, s.kind source, s.account, p.name project, c.updated_at updatedAt, c.pinned, c.starred, c.incomplete,
+  return db.query(`SELECT c.id, COALESCE(c.display_title, c.title) title, c.title rawTitle, c.summary, c.latest, c.step_cur stepCur, c.step_total stepTotal, c.has_code hasCode, s.kind source, s.account, p.name project, c.updated_at updatedAt, c.pinned, c.starred, c.incomplete,
       (SELECT count(*) FROM messages WHERE chat_id=c.id AND superseded_at IS NULL) messages
     FROM chats c JOIN sources s ON s.id=c.source_id LEFT JOIN projects p ON p.id=c.project_id WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ? OFFSET ?`).all(...args);
 }
@@ -67,7 +67,7 @@ export function startDaemon(db = openDb(), o: { port?: number; token?: string; s
 
 function serveStatic(path: string, token: string) {
   const rel = path === '/' ? 'index.html' : path.slice(1);
-  if (!/^(index\.html|app\.css|js\/[\w-]+\.js|fonts\/[\w.-]+\.woff2)$/.test(rel)) return new Response('not found', { status: 404 });
+  if (!/^(index\.html|app\.css|js\/[\w-]+\.js|vendor\/[\w.-]+\.js|fonts\/[\w.-]+\.woff2)$/.test(rel)) return new Response('not found', { status: 404 });
   const f = join(DASH, rel);
   if (!existsSync(f)) return new Response('not found', { status: 404 });
   let body: string | Uint8Array = rel.endsWith('.woff2') ? new Uint8Array(readFileSync(f)) : readFileSync(f, 'utf8');
@@ -85,9 +85,21 @@ async function route(db: Database, req: Request, url: URL, mirror: boolean) {
   if (p === '/api/health') return health(db);
   if (p === '/api/chats') return listChats(db, q);
   if (p === '/api/search') return search(db, q.get('q') ?? '', { source: q.get('source') ?? undefined, account: q.get('account') ?? undefined, project: q.get('project') ?? undefined, limit: Number(q.get('limit') ?? 20) });
+  if (p === '/api/map') return db.query(`SELECT c.id, COALESCE(c.display_title,c.title) title, s.kind source, c.updated_at updatedAt,
+      (SELECT count(*) FROM messages WHERE chat_id=c.id AND superseded_at IS NULL) messages FROM chats c JOIN sources s ON s.id=c.source_id
+      WHERE c.trashed_at IS NULL ORDER BY c.id LIMIT 3000`).all();
   if (p === '/api/recent') return recent(db, { limit: Number(q.get('limit') ?? 10) });
   let r = p.match(/^\/api\/chat\/(\d+)$/);
   if (r) { const c = getChat(db, Number(r[1])); if (!c) throw bad('not found', 404); return c; }
+  r = p.match(/^\/api\/chat\/(\d+)\/preview$/);
+  if (r) {
+    const id = Number(r[1]);
+    const c = db.query(`SELECT c.id, COALESCE(c.display_title,c.title) title, c.summary, c.latest, c.url, c.updated_at updatedAt, c.pinned, s.kind source, s.account FROM chats c JOIN sources s ON s.id=c.source_id WHERE c.id=?`).get(id) as any;
+    if (!c) throw bad('not found', 404);
+    const msgs = db.query('SELECT id, role, text, created_at createdAt FROM messages WHERE chat_id=? AND superseded_at IS NULL ORDER BY id').all(id) as any[];
+    const real = msgs.filter((m) => m.role === 'user' || m.role === 'assistant');
+    return { ...c, messages: real.length, plan: findPlan(real), recent: real.slice(-3).map((m) => ({ role: m.role, text: m.text.slice(0, 420) })) };
+  }
   r = p.match(/^\/api\/chat\/(\d+)\/bundle$/);
   if (r) { const b = makeBundle(db, Number(r[1]), (q.get('format') ?? 'brief') as BundleFormat, { n: Number(q.get('n') ?? 0) || undefined, step: Number(q.get('step') ?? 0) || undefined }); if (!b) throw bad('not found', 404); return b; }
   r = p.match(/^\/api\/chat\/(\d+)\/(pin|archive|star|trash)$/);
