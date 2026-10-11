@@ -39,7 +39,7 @@ switch (cmd) {
   }
   case 'recent': for (const c of recent(openDb(), { limit: 10 }) as any[]) console.log(`#${c.id} [${c.source}] ${c.title} (${c.messages} msgs)`); break;
   case 'send': {
-    const [id, ...flags] = rest; const f = (flags[flags.indexOf('--format') + 1] ?? 'brief') as BundleFormat;
+    const [id, ...flags] = rest; const f = (flags[flags.indexOf('--format') + 1] ?? 'handoff') as BundleFormat;
     const b = makeBundle(openDb(), Number(id), f);
     if (!b) { console.error('no such chat'); process.exit(1); }
     if (flags.includes('--copy')) { const p = Bun.spawn(['pbcopy'], { stdin: 'pipe' }); p.stdin.write(b.markdown); p.stdin.end(); await p.exited; console.error(`copied (~${b.tokens} tokens)`); }

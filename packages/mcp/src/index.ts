@@ -23,8 +23,8 @@ export function buildServer(db: Database) {
     guard('chats_search', (a: any) => { const hits = search(db, a.query, { ...a, limit: a.limit ?? 8 }); return hits.length ? hits : 'no matches'; }));
   server.registerTool('chats_recent', { description: 'Latest saved chats.', inputSchema: { source: z.string().optional(), project: z.string().optional(), limit } },
     guard('chats_recent', (a: any) => recent(db, { ...a, limit: a.limit ?? 10 })));
-  server.registerTool('chat_get', { description: 'Load one chat as Markdown. format: brief|last_n|full|compact|user_only|code_only.',
-    inputSchema: { id: z.number().int(), format: z.enum(['brief', 'last_n', 'full', 'compact', 'user_only', 'code_only']).optional(), n: z.number().int().optional() } },
+  server.registerTool('chat_get', { description: 'Load one chat as Markdown. format: handoff (continue elsewhere: goal, steps, where you are)|brief|last_n|full|compact|user_only|code_only.',
+    inputSchema: { id: z.number().int(), format: z.enum(['handoff', 'brief', 'last_n', 'full', 'compact', 'user_only', 'code_only']).optional(), n: z.number().int().optional() } },
     guard('chat_get', (a: any) => { const b = makeBundle(db, a.id, a.format ?? 'brief', { n: a.n }); return b && `${b.markdown}\n(~${b.tokens} tokens)`; }));
   server.registerTool('wake_up', { description: 'Very short project context: core note, active facts, pins, latest chats.', inputSchema: { project: z.string() } },
     guard('wake_up', (a: any) => wakeUp(db, a.project)));

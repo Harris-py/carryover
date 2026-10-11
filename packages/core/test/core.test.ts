@@ -63,3 +63,15 @@ test('watchers read only new bytes', () => {
   expect(search(db, 'codex')[0]!.source).toBe('codex');
   expect(search(db, 'hello')[0]!.account).toBe('.claude-work');
 });
+
+test('handoff keeps the process and the current step', () => {
+  const db = openDb(':memory:');
+  const plan = 'Here is the plan:\n1. Set up the project\n2. Write the parser\n3. Add tests\n4. Wire the CLI\n5. Write the docs\n6. Release';
+  upsertConversation(db, conv(['build me a tool', plan, 'ok done with 1-4, now step 5 please', 'Sure, for step 5 start with the README'], { title: 'Build a tool' }));
+  const h = makeBundle(db, 1, 'handoff')!.markdown;
+  expect(h).toContain('5. Write the docs  ← WE ARE HERE');
+  expect(h).toContain('2. Write the parser  (done)');
+  expect(h).toContain('Remaining after it: step 6');
+  expect(h).toContain('build me a tool');
+  expect(h).toContain('Continue with step 5');
+});

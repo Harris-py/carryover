@@ -56,7 +56,7 @@ async function reader(id) {
     h('h2', {}, chat.title || '(untitled)'),
     h('div', { class: 'bar' }, h('span', { class: 'chip' }, `${chat.source} · ${chat.account}`), h('span', { class: 'muted mono' }, `${messages.length} messages · brief ≈ ${bundle.tokens} tokens`),
       chat.url ? h('a', { href: chat.url, target: '_blank', rel: 'noopener noreferrer' }, 'Open on platform') : null,
-      act('pin', chat.pinned ? 'Unpin' : 'Pin'), act('archive', 'Archive'), copy('brief', 'Copy brief'), copy('full', 'Copy full'), copy('compact', 'Copy compact'),
+      act('pin', chat.pinned ? 'Unpin' : 'Pin'), act('archive', 'Archive'), copy('handoff', 'Copy handoff'), copy('brief', 'Copy brief'), copy('full', 'Copy full'), copy('compact', 'Copy compact'),
       chat.source === 'claude-code' ? h('button', { onclick: () => navigator.clipboard.writeText('claude --resume ' + chat.remote_id) }, 'Copy resume cmd') : null),
     messages.length > 300 ? h('div', { class: 'bar' }, h('button', { onclick: () => { state.all = true; route(); } }, `Showing last 300 of ${messages.length}. Show all`)) : null,
     (state.all ? messages : messages.slice(-300)).map((m) => h('div', { class: 'msg ' + m.role }, h('div', { class: 'who' }, m.role + (m.created_at ? ' · ' + m.created_at.slice(0, 16).replace('T', ' ') : '')), h('pre', {}, m.text))));
