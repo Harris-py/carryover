@@ -23,6 +23,13 @@
       "name": "@carryover/core",
       "version": "0.1.0",
     },
+    "packages/daemon": {
+      "name": "@carryover/daemon",
+      "version": "0.1.0",
+      "dependencies": {
+        "@carryover/core": "workspace:*",
+      },
+    },
     "packages/mcp": {
       "name": "@carryover/mcp",
       "version": "0.1.0",
@@ -35,6 +42,8 @@
     "@carryover/cli": ["@carryover/cli@workspace:packages/cli"],
 
     "@carryover/core": ["@carryover/core@workspace:packages/core"],
+
+    "@carryover/daemon": ["@carryover/daemon@workspace:packages/daemon"],
 
     "@carryover/mcp": ["@carryover/mcp@workspace:packages/mcp"],
 
