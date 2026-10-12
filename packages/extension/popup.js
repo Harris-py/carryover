@@ -23,7 +23,7 @@ async function draw() {
     const tok = el('input', { type: 'password', autocomplete: 'off', placeholder: 'Paste token', 'aria-label': 'Daemon token' });
     kids.push(el('div', { class: 'card' },
       el('div', { class: 'step' }, el('i', {}, '1'), el('p', {}, 'Start Carryover on your computer, then run ', el('code', {}, 'carryover pair ' + chrome.runtime.id))),
-      el('div', { class: 'step', style: 'margin-top:8px' }, el('i', {}, '2'), el('p', {}, 'Paste the token it prints (also in ', el('code', {}, '~/Carryover/token'), ').')),
+      el('div', { class: 'step', style: 'margin-top:8px' }, el('i', {}, '2'), el('p', {}, 'Paste the token it prints (also in ', el('code', {}, '~/.carryover/token'), ').')),
       el('div', { style: 'margin-top:10px' }, el('label', {}, 'Token'), tok),
       el('button', { class: 'btn pri', style: 'width:100%;margin-top:10px', onclick: async () => { if (tok.value.trim()) { await chrome.storage.local.set({ token: tok.value.trim() }); draw(); } } }, 'Connect')));
   } else {

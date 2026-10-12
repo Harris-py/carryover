@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { refreshAllSummaries } from './describe.ts';
 
-export const HOME = process.env.CARRYOVER_HOME ?? join(homedir(), 'Carryover');
+export const HOME = process.env.CARRYOVER_HOME ?? join(homedir(), '.carryover');
 export const DB_PATH = process.env.CARRYOVER_DB ?? join(HOME, 'carryover.db');
 
 const MIGRATIONS: string[] = [

@@ -1,3 +1,7 @@
 node_modules
 *.db
 *.db-*
+chats/
+token
+*.bak*
+.carryover/
